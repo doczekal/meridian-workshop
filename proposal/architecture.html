@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meridian Dashboard — Architecture Overview</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  h1 { font-size: 1.5rem; font-weight: 700; color: #0f172a; margin-bottom: 0.25rem; }
+  .subtitle { font-size: 0.875rem; color: #64748b; margin-bottom: 2rem; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .full-width { grid-column: 1 / -1; }
+
+  .box {
+    background: white;
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  .box-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .box-title .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* color themes */
+  .theme-blue  .box-title { color: #2563eb; } .theme-blue  .dot { background: #2563eb; }
+  .theme-green .box-title { color: #059669; } .theme-green .dot { background: #059669; }
+  .theme-purple.box-title { color: #7c3aed; } .theme-purple .dot { background: #7c3aed; }
+  .theme-amber .box-title { color: #d97706; } .theme-amber .dot { background: #d97706; }
+  .theme-slate .box-title { color: #475569; } .theme-slate .dot { background: #475569; }
+  .theme-pink  .box-title { color: #db2777; } .theme-pink  .dot { background: #db2777; }
+  .theme-teal  .box-title { color: #0d9488; } .theme-teal  .dot { background: #0d9488; }
+
+  /* Rows of tags */
+  .tag-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+  .tag-row:last-child { margin-bottom: 0; }
+  .tag {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 5px;
+    font-family: 'SF Mono', 'Consolas', monospace;
+    font-weight: 500;
+  }
+  .tag.blue   { background: #dbeafe; color: #1d4ed8; }
+  .tag.green  { background: #dcfce7; color: #166534; }
+  .tag.purple { background: #ede9fe; color: #5b21b6; }
+  .tag.amber  { background: #fef3c7; color: #92400e; }
+  .tag.slate  { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+  .tag.pink   { background: #fce7f3; color: #9d174d; }
+  .tag.teal   { background: #ccfbf1; color: #134e4a; }
+  .tag.red    { background: #fee2e2; color: #991b1b; }
+
+  /* Route table */
+  .route-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  .route-table th {
+    text-align: left; padding: 0.4rem 0.6rem;
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em;
+    color: #94a3b8; border-bottom: 1px solid #e2e8f0;
+  }
+  .route-table td { padding: 0.4rem 0.6rem; border-bottom: 1px solid #f8fafc; vertical-align: top; }
+  .route-table tr:last-child td { border-bottom: none; }
+  .route-table .method {
+    font-family: monospace; font-weight: 700; font-size: 0.7rem;
+    padding: 0.1rem 0.35rem; border-radius: 3px;
+  }
+  .route-table .get  { background: #dbeafe; color: #1e40af; }
+  .route-table .post { background: #dcfce7; color: #166534; }
+  .route-table .patch{ background: #fef3c7; color: #92400e; }
+  .route-table .delete { background: #fee2e2; color: #991b1b; }
+  .route-table code { font-size: 0.78rem; color: #4338ca; background: #eef2ff; padding: 0.1rem 0.3rem; border-radius: 3px; }
+  .route-table .params { color: #64748b; font-size: 0.72rem; }
+
+  /* Filter flow */
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    overflow-x: auto;
+  }
+  .flow-step {
+    flex: 1;
+    min-width: 140px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.75rem;
+    font-size: 0.78rem;
+  }
+  .flow-step h4 { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #64748b; margin-bottom: 0.4rem; }
+  .flow-step p { color: #475569; line-height: 1.5; }
+  .flow-step code { font-size: 0.72rem; color: #4338ca; background: #eef2ff; padding: 0.1rem 0.25rem; border-radius: 3px; }
+  .flow-arrow {
+    display: flex; align-items: center; padding: 0 0.4rem; color: #94a3b8; font-size: 1.1rem; flex-shrink: 0;
+  }
+
+  /* Data files */
+  .data-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+  .data-file { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.6rem 0.75rem; }
+  .data-file .fname { font-family: monospace; font-size: 0.78rem; font-weight: 600; color: #1e293b; margin-bottom: 0.25rem; }
+  .data-file .fmeta { font-size: 0.72rem; color: #64748b; line-height: 1.5; }
+  .data-file .fbadge { display: inline-block; margin-top: 0.25rem; font-size: 0.65rem; font-weight: 600; padding: 0.1rem 0.35rem; border-radius: 3px; background: #dbeafe; color: #1d4ed8; }
+
+  /* Section divider */
+  .section-label {
+    grid-column: 1 / -1;
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+    color: #94a3b8; padding: 0.5rem 0 0.25rem;
+    border-bottom: 1px solid #e2e8f0; margin-bottom: 0.25rem;
+  }
+
+  /* Note */
+  .note {
+    grid-column: 1 / -1;
+    background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px;
+    padding: 0.75rem 1rem; font-size: 0.82rem; color: #78350f; line-height: 1.6;
+  }
+  .note strong { color: #92400e; }
+
+  /* Stack badges */
+  .stack-row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+  .stack-badge {
+    display: flex; flex-direction: column;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+    padding: 0.5rem 0.75rem; min-width: 90px;
+  }
+  .stack-badge .sb-label { font-size: 0.65rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.15rem; }
+  .stack-badge .sb-value { font-size: 0.85rem; font-weight: 600; color: #1e293b; }
+
+  /* Views list */
+  .view-list { display: flex; flex-direction: column; gap: 0.35rem; }
+  .view-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; }
+  .view-row .vname { font-family: monospace; color: #4338ca; min-width: 120px; }
+  .view-row .vpath { color: #94a3b8; font-size: 0.75rem; min-width: 90px; }
+  .view-row .vapi  { font-size: 0.72rem; color: #64748b; }
+  .view-row .vcapi { font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.3rem; border-radius: 3px; background: #dcfce7; color: #166534; }
+  .view-row .voapi { font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.3rem; border-radius: 3px; background: #fef3c7; color: #92400e; }
+</style>
+</head>
+<body>
+
+<div style="max-width:1100px; margin: 0 auto;">
+  <h1>Meridian Dashboard — Architecture Overview</h1>
+  <p class="subtitle">Independent review by [Your Firm]. Generated April 2026. Based on current codebase state, not vendor handoff notes.</p>
+
+  <div class="grid">
+
+    <!-- Stack -->
+    <div class="box full-width theme-slate">
+      <div class="box-title"><div class="dot"></div>Technology Stack</div>
+      <div class="stack-row">
+        <div class="stack-badge"><div class="sb-label">Frontend</div><div class="sb-value">Vue 3</div></div>
+        <div class="stack-badge"><div class="sb-label">Build</div><div class="sb-value">Vite 5</div></div>
+        <div class="stack-badge"><div class="sb-label">HTTP</div><div class="sb-value">Axios</div></div>
+        <div class="stack-badge"><div class="sb-label">Routing</div><div class="sb-value">Vue Router 4</div></div>
+        <div class="stack-badge"><div class="sb-label">Backend</div><div class="sb-value">FastAPI</div></div>
+        <div class="stack-badge"><div class="sb-label">Runtime</div><div class="sb-value">Python 3.12</div></div>
+        <div class="stack-badge"><div class="sb-label">Data</div><div class="sb-value">JSON files</div></div>
+        <div class="stack-badge"><div class="sb-label">Frontend port</div><div class="sb-value">:3000</div></div>
+        <div class="stack-badge"><div class="sb-label">Backend port</div><div class="sb-value">:8001</div></div>
+      </div>
+    </div>
+
+    <!-- Frontend Views -->
+    <div class="box theme-blue">
+      <div class="box-title"><div class="dot"></div>Frontend Views</div>
+      <div class="view-list">
+        <div class="view-row">
+          <span class="vname">Dashboard.vue</span>
+          <span class="vpath">/</span>
+          <span class="vcapi">Composition</span>
+          <span class="vapi">summary, backlog</span>
+        </div>
+        <div class="view-row">
+          <span class="vname">Inventory.vue</span>
+          <span class="vpath">/inventory</span>
+          <span class="vcapi">Composition</span>
+          <span class="vapi">inventory</span>
+        </div>
+        <div class="view-row">
+          <span class="vname">Orders.vue</span>
+          <span class="vpath">/orders</span>
+          <span class="vcapi">Composition</span>
+          <span class="vapi">orders</span>
+        </div>
+        <div class="view-row">
+          <span class="vname">Demand.vue</span>
+          <span class="vpath">/demand</span>
+          <span class="vcapi">Composition</span>
+          <span class="vapi">demand</span>
+        </div>
+        <div class="view-row">
+          <span class="vname">Spending.vue</span>
+          <span class="vpath">/spending</span>
+          <span class="vcapi">Composition</span>
+          <span class="vapi">spending/*</span>
+        </div>
+        <div class="view-row">
+          <span class="vname">Reports.vue</span>
+          <span class="vpath">/reports</span>
+          <span class="vcapi">Composition</span>
+          <span class="vapi">reports/*</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shared Components -->
+    <div class="box theme-purple">
+      <div class="box-title"><div class="dot"></div>Shared Components &amp; Composables</div>
+      <div class="tag-row">
+        <span class="tag purple">FilterBar.vue</span>
+        <span class="tag purple">ProfileMenu.vue</span>
+        <span class="tag purple">LanguageSwitcher.vue</span>
+      </div>
+      <div class="tag-row">
+        <span class="tag slate">ProductDetailModal.vue</span>
+        <span class="tag slate">InventoryDetailModal.vue</span>
+        <span class="tag slate">BacklogDetailModal.vue</span>
+        <span class="tag slate">CostDetailModal.vue</span>
+        <span class="tag slate">TasksModal.vue</span>
+        <span class="tag slate">ProfileDetailsModal.vue</span>
+      </div>
+      <div style="margin-top: 0.75rem; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #7c3aed; margin-bottom: 0.4rem;">Composables (src/composables/)</div>
+      <div class="tag-row">
+        <span class="tag purple">useFilters.js — global filter state</span>
+      </div>
+      <div class="tag-row">
+        <span class="tag purple">useI18n.js — EN/JP translations + currency</span>
+      </div>
+      <div class="tag-row">
+        <span class="tag purple">useAuth.js — mock user + profile</span>
+      </div>
+    </div>
+
+    <!-- Filter Flow -->
+    <div class="box full-width theme-teal">
+      <div class="box-title"><div class="dot"></div>Filter System — End-to-End Data Flow</div>
+      <div class="flow">
+        <div class="flow-step">
+          <h4>FilterBar.vue</h4>
+          <p>4 &lt;select&gt; inputs bound via <code>v-model</code> to <code>useFilters()</code> refs:<br>
+          Period · Location · Category · Status</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <h4>useFilters.js</h4>
+          <p>Singleton refs shared across all views.<br>
+          <code>getCurrentFilters()</code> maps <code>selectedLocation</code> → <code>warehouse</code>, <code>selectedPeriod</code> → <code>month</code></p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <h4>View (e.g. Orders.vue)</h4>
+          <p><code>watch([selectedPeriod, selectedLocation, …], loadData)</code><br>
+          Calls <code>api.getOrders(getCurrentFilters())</code> on any change</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <h4>api.js</h4>
+          <p>Builds <code>URLSearchParams</code>.<br>Skips params with value <code>'all'</code>.<br>
+          GET <code>/api/orders?warehouse=London&amp;category=sensors</code></p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <h4>FastAPI main.py</h4>
+          <p>Optional query params.<br><code>apply_filters()</code> for warehouse/category/status.<br><code>filter_by_month()</code> supports YYYY-MM and Q#-YYYY.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Backend Routes -->
+    <div class="box full-width theme-green">
+      <div class="box-title"><div class="dot"></div>Backend API Surface (server/main.py — port 8001)</div>
+      <table class="route-table">
+        <thead>
+          <tr><th>Method</th><th>Path</th><th>Filter Params</th><th>Returns</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/inventory</code></td><td class="params">warehouse, category</td><td>List[InventoryItem]</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/inventory/{id}</code></td><td class="params">—</td><td>InventoryItem</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/orders</code></td><td class="params">warehouse, category, status, month</td><td>List[Order]</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/orders/{id}</code></td><td class="params">—</td><td>Order</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/dashboard/summary</code></td><td class="params">warehouse, category, status, month</td><td>KPI summary object</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/demand</code></td><td class="params">—</td><td>List[DemandForecast]</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/backlog</code></td><td class="params">—</td><td>List[BacklogItem]</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/spending/summary</code></td><td class="params">—</td><td>Spending summary</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/spending/monthly</code></td><td class="params">—</td><td>Monthly breakdown</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/spending/categories</code></td><td class="params">—</td><td>Category breakdown</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/spending/transactions</code></td><td class="params">—</td><td>Recent transactions</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/reports/quarterly</code></td><td class="params">warehouse, category</td><td>Quarterly stats</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/reports/monthly-trends</code></td><td class="params">warehouse, category, month</td><td>Monthly trends</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/tasks</code></td><td class="params">—</td><td>List[Task]</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/api/tasks</code></td><td class="params">—</td><td>Created Task</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/api/tasks/{id}</code></td><td class="params">—</td><td>Toggled Task</td></tr>
+          <tr><td><span class="method delete">DELETE</span></td><td><code>/api/tasks/{id}</code></td><td class="params">—</td><td>Deleted Task</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/purchase-orders/{id}</code></td><td class="params">—</td><td>PurchaseOrder</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/api/purchase-orders</code></td><td class="params">—</td><td>Created PurchaseOrder</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Data Layer -->
+    <div class="box full-width theme-amber">
+      <div class="box-title"><div class="dot"></div>Data Layer (server/data/ — JSON files, loaded at startup)</div>
+      <div class="data-grid">
+        <div class="data-file">
+          <div class="fname">inventory.json</div>
+          <div class="fmeta">50+ items · 3 warehouses<br>id, sku, name, category, warehouse, quantity_on_hand, reorder_point, unit_cost</div>
+          <span class="fbadge">~50 records</span>
+        </div>
+        <div class="data-file">
+          <div class="fname">orders.json</div>
+          <div class="fmeta">2025 full year · 4 statuses<br>id, order_number, customer, items[], status, order_date, total_value, warehouse, category</div>
+          <span class="fbadge">~938 records</span>
+        </div>
+        <div class="data-file">
+          <div class="fname">demand_forecasts.json</div>
+          <div class="fmeta">Per-SKU demand with trend<br>item_sku, current_demand, forecasted_demand, trend (increasing/stable/decreasing)</div>
+          <span class="fbadge">9 records</span>
+        </div>
+        <div class="data-file">
+          <div class="fname">backlog_items.json</div>
+          <div class="fmeta">Stock shortage items<br>order_id, item_sku, quantity_needed, quantity_available, days_delayed, priority</div>
+          <span class="fbadge">4 records</span>
+        </div>
+        <div class="data-file">
+          <div class="fname">spending.json</div>
+          <div class="fmeta">Nested: summary, monthly (12 months), category breakdown (4 categories), transactions</div>
+          <span class="fbadge">Nested</span>
+        </div>
+        <div class="data-file">
+          <div class="fname">purchase_orders.json</div>
+          <div class="fmeta">Placeholder — currently empty array. Populated dynamically at runtime via POST /api/purchase-orders</div>
+          <span class="fbadge" style="background:#fee2e2;color:#991b1b;">Empty (runtime)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- I18n -->
+    <div class="box theme-pink">
+      <div class="box-title"><div class="dot"></div>Internationalisation</div>
+      <div class="tag-row">
+        <span class="tag pink">useI18n.js composable</span>
+        <span class="tag pink">localStorage persistence</span>
+      </div>
+      <div class="tag-row">
+        <span class="tag slate">src/locales/en.js — English base</span>
+        <span class="tag slate">src/locales/ja.js — Japanese + name maps</span>
+      </div>
+      <div style="margin-top: 0.75rem; font-size: 0.8rem; color: #475569; line-height: 1.6;">
+        <strong>Covered:</strong> Nav, dashboard KPIs, filter labels, status badges, product/customer/warehouse names<br>
+        <strong>Gaps:</strong> Reports module labels, Demand view, some Spending sub-labels — Tokyo staff still see English in these areas
+      </div>
+    </div>
+
+    <!-- Deployment -->
+    <div class="box theme-slate">
+      <div class="box-title"><div class="dot"></div>Deployment Topology</div>
+      <div style="font-size: 0.82rem; color: #475569; line-height: 1.8;">
+        <strong>Current (dev):</strong> Two separate processes on localhost.<br>
+        — Frontend: Vite dev server on <code style="font-size:0.78rem;background:#f1f5f9;padding:0.1rem 0.3rem;border-radius:3px;">:3000</code>, hot-reload enabled<br>
+        — Backend: FastAPI / uvicorn on <code style="font-size:0.78rem;background:#f1f5f9;padding:0.1rem 0.3rem;border-radius:3px;">:8001</code>, CORS open to all origins<br>
+        — No reverse proxy, no auth, no TLS in current setup<br><br>
+        <strong>Production path:</strong> Not defined by previous vendor. Minimum viable:<br>
+        — <code style="font-size:0.78rem;background:#f1f5f9;padding:0.1rem 0.3rem;border-radius:3px;">npm run build</code> → static files served via nginx or CDN<br>
+        — FastAPI behind nginx proxy with hardened CORS<br>
+        — JSON data files → replace with a real database for persistence
+      </div>
+    </div>
+
+    <!-- Findings -->
+    <div class="note">
+      <strong>Findings vs. vendor handoff notes:</strong> The handoff described the Options API migration as "incomplete" — our review confirms ProfileMenu.vue still uses Options API; all views now use Composition API (Reports.vue was remediated as part of this engagement). The handoff did not document the composables layer (useFilters, useI18n, useAuth), the i18n gap in Reports/Demand views, or the empty purchase_orders.json runtime behaviour. CORS is currently open to all origins — appropriate for local dev, must be restricted before any production deployment.
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

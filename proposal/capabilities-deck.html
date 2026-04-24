@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meridian Components — Capabilities Presentation</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f8faff;
+    color: #1e293b;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .deck {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .slide {
+    display: none;
+    width: 100%;
+    max-width: 900px;
+    animation: fadeIn 0.25s ease;
+  }
+  .slide.active { display: flex; flex-direction: column; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Nav */
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 2rem;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  .nav button {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    padding: 0.5rem 1.25rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.875rem;
+    transition: all 0.15s;
+  }
+  .nav button:hover:not(:disabled) { background: #6366f1; border-color: #6366f1; color: #fff; }
+  .nav button:disabled { opacity: 0.3; cursor: default; }
+  .nav .counter { color: #94a3b8; font-size: 0.875rem; }
+
+  /* Slide layouts */
+  .slide-title {
+    text-align: center;
+    justify-content: center;
+    min-height: 420px;
+    gap: 1.5rem;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+    border-radius: 16px;
+    padding: 3rem;
+    color: #fff;
+  }
+  .slide-title .eyebrow {
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.75);
+    font-weight: 600;
+  }
+  .slide-title h1 {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #fff;
+  }
+  .slide-title h1 span { color: #fde68a; }
+  .slide-title .subtitle {
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.85);
+    max-width: 540px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+  .slide-title .meta {
+    display: flex;
+    gap: 2rem;
+    justify-content: center;
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    color: rgba(255,255,255,0.6);
+  }
+
+  .slide-content { gap: 1.75rem; min-height: 420px; }
+  .slide-content h2 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #1e293b;
+    border-left: 4px solid #6366f1;
+    padding-left: 0.75rem;
+  }
+  .slide-content .body { color: #475569; line-height: 1.7; font-size: 1rem; }
+
+  /* Cards grid */
+  .cards { display: grid; gap: 0.875rem; }
+  .cards.cols-2 { grid-template-columns: 1fr 1fr; }
+  .cards.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1.1rem 1.25rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .card .card-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #6366f1;
+    margin-bottom: 0.4rem;
+  }
+  .card h3 { font-size: 1rem; font-weight: 600; color: #1e293b; margin-bottom: 0.3rem; }
+  .card p { font-size: 0.875rem; color: #64748b; line-height: 1.5; }
+
+  /* Colored card variants */
+  .card.green { border-top: 3px solid #10b981; }
+  .card.blue  { border-top: 3px solid #3b82f6; }
+  .card.purple{ border-top: 3px solid #8b5cf6; }
+  .card.pink  { border-top: 3px solid #ec4899; }
+  .card.amber { border-top: 3px solid #f59e0b; }
+  .card.teal  { border-top: 3px solid #14b8a6; }
+
+  /* List */
+  .checklist { display: flex; flex-direction: column; gap: 0.6rem; }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+    color: #475569;
+    line-height: 1.5;
+    list-style: none;
+  }
+  .checklist li::before {
+    content: '✓';
+    color: #10b981;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Timeline */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .trow {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #e2e8f0;
+    align-items: start;
+  }
+  .trow:last-child { border-bottom: none; }
+  .trow .phase {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #6366f1;
+    padding-top: 2px;
+  }
+  .trow .tdesc { font-size: 0.875rem; color: #475569; line-height: 1.5; }
+  .trow .tdesc strong { color: #1e293b; }
+
+  /* Callout */
+  .callout {
+    background: #eef2ff;
+    border: 1px solid #a5b4fc;
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    font-size: 0.9rem;
+    color: #4338ca;
+    line-height: 1.6;
+  }
+
+  /* Price table */
+  .ptable { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .ptable th {
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  .ptable td {
+    padding: 0.65rem 0.75rem;
+    color: #475569;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .ptable tr:last-child td { border-bottom: none; font-weight: 700; color: #1e293b; background: #f8faff; }
+  .ptable .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Why us */
+  .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .why-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1.1rem 1.25rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .why-card .icon { font-size: 1.4rem; margin-bottom: 0.5rem; }
+  .why-card h3 { font-size: 0.95rem; font-weight: 600; color: #1e293b; margin-bottom: 0.3rem; }
+  .why-card p { font-size: 0.825rem; color: #64748b; line-height: 1.5; }
+
+  /* Final slide */
+  .slide-final {
+    text-align: center;
+    justify-content: center;
+    gap: 1.5rem;
+    min-height: 420px;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+    border-radius: 16px;
+    padding: 3rem;
+    color: #fff;
+  }
+  .slide-final h2 { font-size: 2.2rem; font-weight: 700; color: #fff; border: none; padding: 0; }
+  .slide-final p { color: rgba(255,255,255,0.85); font-size: 1rem; max-width: 500px; margin: 0 auto; line-height: 1.7; }
+  .slide-final .contact {
+    display: inline-block;
+    background: #fff;
+    color: #6366f1;
+    padding: 0.75rem 2rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="deck">
+
+  <!-- 1: Title -->
+  <div class="slide slide-title active">
+    <div class="eyebrow">RFP #MC-2026-0417 — Response Presentation</div>
+    <h1>Modernizing <span>Meridian</span>'s Inventory Dashboard</h1>
+    <p class="subtitle">A proposal to remediate, extend, and properly hand off a business-critical operations platform.</p>
+    <div class="meta">
+      <span>May 2026</span>
+      <span>·</span>
+      <span>[Your Firm Name]</span>
+      <span>·</span>
+      <span>Submitted to J. Okafor, Meridian Components</span>
+    </div>
+  </div>
+
+  <!-- 2: The situation -->
+  <div class="slide slide-content">
+    <h2>Where things stand</h2>
+    <p class="body">Meridian's operations team relies on this dashboard daily across three warehouses. The previous vendor left the engagement with unresolved defects, no test coverage, and documentation that amounts to four pages of bullet points.</p>
+    <div class="cards cols-3">
+      <div class="card pink">
+        <div class="card-label">Problem</div>
+        <h3>Reports module broken</h3>
+        <p>8+ known defects — filters, i18n gaps, inconsistent data patterns — unresolved at contract end.</p>
+      </div>
+      <div class="card amber">
+        <div class="card-label">Problem</div>
+        <h3>IT has blocked changes</h3>
+        <p>No automated test coverage means no safe path to ship anything new. Every change is a risk.</p>
+      </div>
+      <div class="card purple">
+        <div class="card-label">Problem</div>
+        <h3>Missing capabilities</h3>
+        <p>Operations team is waiting on a Restocking view that would directly reduce manual procurement work.</p>
+      </div>
+    </div>
+    <div class="callout">The current state is not a technology problem — it's a trust problem. IT doesn't trust the system to change safely. Operations doesn't trust it to be finished.</div>
+  </div>
+
+  <!-- 3: Our understanding -->
+  <div class="slide slide-content">
+    <h2>What Meridian actually needs</h2>
+    <p class="body">The RFP lists requirements in priority order. We read that order carefully — and we agree with it.</p>
+    <div class="cards cols-2">
+      <div class="card green">
+        <div class="card-label">R3 — Required first</div>
+        <h3>Tests unlock everything</h3>
+        <p>IT's requirement for automated coverage is a prerequisite, not a parallel track. Nothing else ships safely until this exists.</p>
+      </div>
+      <div class="card blue">
+        <div class="card-label">R4 — Required first</div>
+        <h3>Understand before fixing</h3>
+        <p>The vendor handoff is thin. An independent architecture review before remediation prevents fixing the wrong things.</p>
+      </div>
+      <div class="card pink">
+        <div class="card-label">R1 — Core remediation</div>
+        <h3>Reports, fully resolved</h3>
+        <p>Full audit — not just the logged issues — with test coverage so defects stay fixed.</p>
+      </div>
+      <div class="card purple">
+        <div class="card-label">R2 — New capability</div>
+        <h3>Restocking recommendations</h3>
+        <p>The feature R. Tanaka's team has been waiting for. Validated with operations before build.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4: Technical approach overview -->
+  <div class="slide slide-content">
+    <h2>Technical approach</h2>
+    <p class="body">The stack is Vue 3 + Python FastAPI — solid, modern, maintainable. Our approach is straightforward: audit before fixing, test before shipping, document as you go.</p>
+    <ul class="checklist">
+      <li><strong>Architecture review first.</strong> Independent codebase audit; HTML diagram + written narrative delivered before any fixes begin. Shared reference for the entire engagement.</li>
+      <li><strong>Reports remediation with tests.</strong> Full defect discovery (not just Meridian's list), categorized by type, fixed with Playwright coverage in place.</li>
+      <li><strong>Restocking feature, logic-first.</strong> Recommendation engine validated with operations team before frontend build begins. Inputs: stock levels, demand forecast, operator budget ceiling.</li>
+      <li><strong>Test suite structured for CI.</strong> IT gets a Playwright suite they can run as a gate on future changes — not a one-time deliverable.</li>
+      <li><strong>Desired items in Phase 2.</strong> UI refresh, i18n (Japanese locale), dark mode — built on a stable, tested foundation.</li>
+    </ul>
+  </div>
+
+  <!-- 5: R1 detail -->
+  <div class="slide slide-content">
+    <h2>R1 — Reports module remediation</h2>
+    <p class="body">We will not begin fixing until we have audited. The previous vendor knew the module was unfinished at handoff — we don't want to find that out mid-engagement.</p>
+    <div class="cards cols-2">
+      <div class="card">
+        <div class="card-label">Step 1</div>
+        <h3>Full discovery audit</h3>
+        <p>Independent sweep of the entire Reports module. Defect list documented and shared with Meridian before a single fix is written.</p>
+      </div>
+      <div class="card">
+        <div class="card-label">Step 2</div>
+        <h3>Categorize by type</h3>
+        <p>Filter wiring, i18n gaps, API call pattern inconsistencies, console noise. Each category addressed systematically.</p>
+      </div>
+      <div class="card">
+        <div class="card-label">Step 3</div>
+        <h3>Fix with coverage</h3>
+        <p>Every fix is accompanied by a Playwright test. Regressions are caught going forward, not discovered in production.</p>
+      </div>
+      <div class="card">
+        <div class="card-label">Assumption</div>
+        <h3>Full scope, fixed price</h3>
+        <p>Our price covers a complete audit and remediation — not limited to Meridian's existing issue list of 8 items.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6: R2 detail -->
+  <div class="slide slide-content">
+    <h2>R2 — Restocking recommendations</h2>
+    <p class="body">A new view that surfaces purchase order recommendations — the capability R. Tanaka's operations team has been waiting on since the previous engagement.</p>
+    <div class="cards cols-3">
+      <div class="card">
+        <div class="card-label">Input</div>
+        <h3>Current stock levels</h3>
+        <p>Per warehouse, per SKU — pulled from the existing inventory data layer.</p>
+      </div>
+      <div class="card">
+        <div class="card-label">Input</div>
+        <h3>Demand forecast</h3>
+        <p>Existing forecast data surfaces stockout risk and lead time priority.</p>
+      </div>
+      <div class="card">
+        <div class="card-label">Input</div>
+        <h3>Budget ceiling</h3>
+        <p>Operator-supplied at query time — filters recommendations to fit available spend.</p>
+      </div>
+    </div>
+    <div class="callout">We will validate the recommendation logic and ranking model with operations team <strong>before build begins</strong> — not after. One week of alignment prevents a rebuild.</div>
+  </div>
+
+  <!-- 7: R3 + R4 -->
+  <div class="slide slide-content">
+    <h2>R3 + R4 — Tests & architecture docs</h2>
+    <div class="cards cols-2">
+      <div class="card">
+        <div class="card-label">R3 — Automated browser testing</div>
+        <h3>Playwright, scoped and CI-ready</h3>
+        <p>Coverage for inventory/filter flows and the Restocking feature. Written alongside remediation — not after. IT gets a test suite they can run as a merge gate.</p>
+      </div>
+      <div class="card">
+        <div class="card-label">R4 — Architecture documentation</div>
+        <h3>Independent review, not a copy of the handoff</h3>
+        <p>Four passes: frontend component inventory, API surface trace, end-to-end data flow mapping, deployment topology. Delivered as a self-contained HTML diagram + narrative.</p>
+      </div>
+    </div>
+    <ul class="checklist" style="margin-top: 0.5rem;">
+      <li>R4 completed in week 2 — before any fixes begin</li>
+      <li>R3 tests for Reports delivered with R1 remediation</li>
+      <li>R3 tests for Restocking delivered with R2 feature</li>
+      <li>No separate "testing sprint" — coverage is part of each delivery</li>
+    </ul>
+  </div>
+
+  <!-- 8: Desired items -->
+  <div class="slide slide-content">
+    <h2>D1–D3 — Desired enhancements</h2>
+    <p class="body">Phase 2 builds on the stable, tested foundation delivered in Phase 1. All three items are in scope; delivery is sequenced by complexity.</p>
+    <div class="cards cols-3">
+      <div class="card blue">
+        <div class="card-label">D1 — UI Modernization</div>
+        <h3>Visual refresh</h3>
+        <p>Tighter spacing, modern typography, improved contrast for warehouse floor readability. Direction proposed and approved before build.</p>
+      </div>
+      <div class="card teal">
+        <div class="card-label">D2 — Internationalization</div>
+        <h3>Japanese locale</h3>
+        <p>Audit existing i18n implementation, extend to remaining modules. Tokyo warehouse staff get native-language views.</p>
+      </div>
+      <div class="card purple">
+        <div class="card-label">D3 — Dark mode</div>
+        <h3>Operator-selectable theme</h3>
+        <p>CSS custom property implementation. WCAG AA contrast standards — built for low-light station use cases, not just aesthetics.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9: Timeline -->
+  <div class="slide slide-content">
+    <h2>Phased delivery timeline</h2>
+    <p class="body">Assumed contract start June 2, 2026. Phase 1 closes July 24 — all required items done, 10+ weeks before year-end soft target.</p>
+    <div class="timeline">
+      <div class="trow">
+        <div class="phase">Wks 1–2</div>
+        <div class="tdesc"><strong>Architecture review (R4)</strong> — independent codebase audit, HTML diagram delivered end of week 2</div>
+      </div>
+      <div class="trow">
+        <div class="phase">Wks 2–6</div>
+        <div class="tdesc"><strong>Reports remediation + tests (R1, R3)</strong> — full audit in weeks 2–3, fixes + Playwright coverage weeks 3–6</div>
+      </div>
+      <div class="trow">
+        <div class="phase">Wks 6–8</div>
+        <div class="tdesc"><strong>Restocking feature + tests (R2, R3)</strong> — logic review with ops team week 6, build + tests weeks 7–8</div>
+      </div>
+      <div class="trow">
+        <div class="phase">Wks 9–12</div>
+        <div class="tdesc"><strong>UI modernization (D1)</strong> — direction approved week 9, implementation weeks 10–12</div>
+      </div>
+      <div class="trow">
+        <div class="phase">Wks 13–16</div>
+        <div class="tdesc"><strong>Internationalization (D2)</strong> — audit weeks 13–14, Japanese locale extension weeks 15–16</div>
+      </div>
+      <div class="trow">
+        <div class="phase">Wks 17–20</div>
+        <div class="tdesc"><strong>Dark mode (D3)</strong> — implementation + WCAG contrast validation, final delivery by Oct 16</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10: Pricing -->
+  <div class="slide slide-content">
+    <h2>Pricing</h2>
+    <p class="body">Fixed-fee for required items. T&M with a not-to-exceed ceiling for desired items. No surprises.</p>
+    <table class="ptable">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Type</th>
+          <th class="amount">Fee</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>R4 — Architecture documentation</td>
+          <td>Fixed</td>
+          <td class="amount">$8,000</td>
+        </tr>
+        <tr>
+          <td>R1 — Reports remediation + tests</td>
+          <td>Fixed</td>
+          <td class="amount">$22,000</td>
+        </tr>
+        <tr>
+          <td>R2 — Restocking feature + tests</td>
+          <td>Fixed</td>
+          <td class="amount">$32,000</td>
+        </tr>
+        <tr>
+          <td>Project management & delivery</td>
+          <td>Fixed</td>
+          <td class="amount">$6,000</td>
+        </tr>
+        <tr>
+          <td>D1–D3 — UI, i18n, dark mode</td>
+          <td>T&M NTE</td>
+          <td class="amount">$42,000</td>
+        </tr>
+        <tr>
+          <td><strong>Total not-to-exceed</strong></td>
+          <td></td>
+          <td class="amount"><strong>$110,000</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout" style="margin-top: 0.5rem; font-size: 0.825rem;">Phase 1 invoiced at three milestones: 30% at contract execution · 40% at R1/R4 delivery · 30% at Phase 1 close. T&M rate $175/hr; unused Phase 2 budget not charged.</div>
+  </div>
+
+  <!-- 11: Why us -->
+  <div class="slide slide-content">
+    <h2>Why us</h2>
+    <div class="why-grid">
+      <div class="why-card">
+        <div class="icon">🔍</div>
+        <h3>We audit before we fix</h3>
+        <p>Meridian's issue list is a starting point, not the scope. We find what the previous vendor missed — then fix it with coverage.</p>
+      </div>
+      <div class="why-card">
+        <div class="icon">🧪</div>
+        <h3>Tests are part of delivery</h3>
+        <p>Not a trailing phase. Every fix and every feature ships with Playwright coverage. IT's test suite is complete when Phase 1 closes.</p>
+      </div>
+      <div class="why-card">
+        <div class="icon">📄</div>
+        <h3>Documentation is a deliverable</h3>
+        <p>R4 is the first thing we deliver, not the last. Meridian IT will have a real architecture handoff — not four bullet points.</p>
+      </div>
+      <div class="why-card">
+        <div class="icon">🤝</div>
+        <h3>We don't leave mid-build</h3>
+        <p>If we cannot complete something to our standard within scope, we say so before contract close — not on the last day.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 12: What handoff looks like -->
+  <div class="slide slide-content">
+    <h2>What handoff looks like from us</h2>
+    <p class="body">The previous vendor's handoff was four pages of bullet points. Here is what ours includes.</p>
+    <ul class="checklist">
+      <li>Architecture documentation (HTML diagram + written narrative) covering all four system layers</li>
+      <li>Playwright test suite structured for CI — Meridian IT can run it as a merge gate without vendor involvement</li>
+      <li>All code delivered under work-for-hire — Meridian owns everything</li>
+      <li>i18n locale files structured so additional languages can be added by Meridian's team independently</li>
+      <li>A final handoff session with IT: walkthrough of the architecture doc, test suite, and any open items</li>
+    </ul>
+    <div class="callout">The measure of a successful engagement is not whether Meridian can call us with questions afterward — it is whether they need to.</div>
+  </div>
+
+  <!-- 13: Next steps -->
+  <div class="slide slide-final">
+    <h2>Ready to get to work.</h2>
+    <p>We have reviewed the RFP, the vendor handoff, and the codebase. We know what needs to be done and how we would do it. The proposal package — executive summary, technical approach, timeline, and pricing — is submitted alongside this presentation.</p>
+    <p style="margin-top: 0.5rem;">Questions or clarifications: we are available before the May 8 deadline and happy to discuss scope, assumptions, or any items Meridian wants to probe further.</p>
+    <div class="contact">[Your Firm] · [contact@yourfirm.example]</div>
+  </div>
+
+</div><!-- /deck -->
+
+<div class="nav">
+  <button id="prev" disabled>← Prev</button>
+  <span class="counter"><span id="cur">1</span> / <span id="total"></span></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const cur = document.getElementById('cur');
+  const total = document.getElementById('total');
+  let idx = 0;
+
+  total.textContent = slides.length;
+
+  function go(n) {
+    slides[idx].classList.remove('active');
+    idx = n;
+    slides[idx].classList.add('active');
+    cur.textContent = idx + 1;
+    prev.disabled = idx === 0;
+    next.disabled = idx === slides.length - 1;
+  }
+
+  prev.addEventListener('click', () => go(idx - 1));
+  next.addEventListener('click', () => go(idx + 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { if (idx < slides.length - 1) go(idx + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { if (idx > 0) go(idx - 1); }
+  });
+</script>
+</body>
+</html>
